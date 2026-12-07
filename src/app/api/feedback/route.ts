@@ -9,6 +9,34 @@ const FEEDBACK_TYPES = {
     question: "기타 문의",
 } as const;
 
+// Other coreluma sites that send their feedback through this endpoint (their pages are static, with no server
+// of their own). Each one gets its own name in the mail; requests from them are allowed across origins.
+const PARTNER_SITES: Record<string, string> = {
+    "https://ticky.coreluma.kr": "ticky",
+};
+
+function partnerSite(request: NextRequest) {
+    const origin = request.headers.get("origin");
+    return origin && PARTNER_SITES[origin] ? { origin, name: PARTNER_SITES[origin] } : null;
+}
+
+function corsHeaders(origin: string): Record<string, string> {
+    return {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "86400",
+        Vary: "Origin",
+    };
+}
+
+// the browser asks first before a partner site posts JSON here
+export function OPTIONS(request: NextRequest) {
+    const partner = partnerSite(request);
+    if (!partner) return new NextResponse(null, { status: 403 });
+    return new NextResponse(null, { status: 204, headers: corsHeaders(partner.origin) });
+}
+
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 3;
 const requestHistory = new Map<string, number[]>();
@@ -44,8 +72,15 @@ function optionalString(value: unknown, maxLength: number) {
 }
 
 export async function POST(request: NextRequest) {
+    const partner = partnerSite(request);
+    const response = await handlePost(request, partner?.name ?? "Bripick");
+    if (partner) for (const [key, value] of Object.entries(corsHeaders(partner.origin))) response.headers.set(key, value);
+    return response;
+}
+
+async function handlePost(request: NextRequest, site: string) {
     try {
-        assertSameOrigin(request);
+        if (site === "Bripick") assertSameOrigin(request);
         const contentLength = Number(request.headers.get("content-length") || 0);
         if (contentLength > 20_000) throw new ApiError(413, "PAYLOAD_TOO_LARGE", "요청 내용이 너무 깁니다.");
 
@@ -69,9 +104,11 @@ export async function POST(request: NextRequest) {
         if (!apiKey) throw new ApiError(503, "FEEDBACK_NOT_CONFIGURED", "피드백 메일 기능을 준비 중입니다.");
 
         const recipient = process.env.FEEDBACK_TO_EMAIL || "hihylee2@gmail.com";
-        const sender = process.env.FEEDBACK_FROM_EMAIL || "Bripick <feedback@mail.coreluma.kr>";
+        const sender = site === "Bripick"
+            ? process.env.FEEDBACK_FROM_EMAIL || "Bripick <feedback@mail.coreluma.kr>"
+            : `${site} <feedback@mail.coreluma.kr>`;
         const typeLabel = FEEDBACK_TYPES[type];
-        const response = await fetch("https://api.resend.com/emails", {
+        const sent = await fetch("https://api.resend.com/emails", {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${apiKey}`,
@@ -81,7 +118,7 @@ export async function POST(request: NextRequest) {
                 from: sender,
                 to: [recipient],
                 ...(email ? { reply_to: email } : {}),
-                subject: `[Bripick 피드백] ${typeLabel}`,
+                subject: `[${site} 피드백] ${typeLabel}`,
                 html: `
                     <h2>${escapeHtml(typeLabel)}</h2>
                     <p style="white-space:pre-wrap">${escapeHtml(message)}</p>
@@ -94,8 +131,8 @@ export async function POST(request: NextRequest) {
             }),
         });
 
-        if (!response.ok) {
-            console.error("[feedback:resend]", response.status, await response.text());
+        if (!sent.ok) {
+            console.error("[feedback:resend]", sent.status, await sent.text());
             throw new ApiError(502, "EMAIL_SEND_FAILED", "피드백을 보내지 못했습니다. 잠시 후 다시 시도해주세요.");
         }
 
