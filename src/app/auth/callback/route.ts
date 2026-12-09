@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseRouteClient } from "@/server/supabase/server";
-import { authOrigin, safeNextPath } from "@/server/auth/oauth";
+import { AUTH_NEXT_COOKIE, authOrigin, safeNextPath } from "@/server/auth/oauth";
 
 export const runtime = "nodejs";
 
@@ -8,7 +8,11 @@ export async function GET(request: NextRequest) {
     const traceId = crypto.randomUUID().slice(0, 8);
     const origin = authOrigin(request);
     const code = request.nextUrl.searchParams.get("code");
-    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    // 로그인을 시작한 화면(기본: 에디터)으로 돌려보낸다.
+    const next = safeNextPath(
+        request.nextUrl.searchParams.get("next") ?? request.cookies.get(AUTH_NEXT_COOKIE)?.value,
+        "/editor",
+    );
     const providerError = request.nextUrl.searchParams.get("error");
     const providerErrorCode = request.nextUrl.searchParams.get("error_code");
     const providerErrorDescription = request.nextUrl.searchParams.get("error_description");
@@ -57,5 +61,7 @@ export async function GET(request: NextRequest) {
     const redirectUrl = new URL(next, origin);
     redirectUrl.searchParams.set("auth", "success");
     redirectUrl.searchParams.set("authTrace", traceId);
-    return applyCookies(NextResponse.redirect(redirectUrl, 303));
+    const response = applyCookies(NextResponse.redirect(redirectUrl, 303));
+    response.cookies.delete(AUTH_NEXT_COOKIE);
+    return response;
 }

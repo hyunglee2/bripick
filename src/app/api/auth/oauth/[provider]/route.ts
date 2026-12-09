@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseRouteClient } from "@/server/supabase/server";
 import {
+    AUTH_NEXT_COOKIE,
+    AUTH_NEXT_COOKIE_MAX_AGE,
     asSupabaseProvider,
     authOrigin,
     parseSocialProvider,
@@ -16,7 +18,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const { provider: providerValue } = await context.params;
     const provider = parseSocialProvider(providerValue);
     const origin = authOrigin(request);
-    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"), "/editor");
 
     if (!provider) {
         return NextResponse.redirect(new URL("/login?authError=unsupported_provider", origin));
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     });
     const options = {
         // Supabase Redirect URLs에 등록한 주소와 정확히 일치시킨다.
-        // 로그인 후 이동 경로는 callback이 기본값(`/`)으로 처리한다.
+        // 로그인 후 이동 경로는 아래 쿠키(AUTH_NEXT_COOKIE)로 callback에 전달한다.
         redirectTo: `${origin}/auth/callback`,
     };
     // 게스트 작업공간은 브라우저 로컬 저장소로 관리한다. 여기서 getUser()를
@@ -62,5 +64,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
         destination: new URL(result.data.url).hostname,
         pendingCookies: getPendingCookieNames(),
     });
-    return applyCookies(NextResponse.redirect(result.data.url, 303));
+    const response = applyCookies(NextResponse.redirect(result.data.url, 303));
+    response.cookies.set(AUTH_NEXT_COOKIE, next, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: AUTH_NEXT_COOKIE_MAX_AGE,
+    });
+    return response;
 }
