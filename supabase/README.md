@@ -13,7 +13,7 @@
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 RESEND_API_KEY=re_xxxxxxxxx
-FEEDBACK_TO_EMAIL=hihylee2@gmail.com
+FEEDBACK_TO_EMAIL=you@example.com
 FEEDBACK_FROM_EMAIL=Bripick <feedback@mail.coreluma.kr>
 ```
 
@@ -24,4 +24,4 @@ Supabase Connect 화면에서 복사한 `NEXT_PUBLIC_SUPABASE_URL`과
 
 환경 파일은 저장소나 배포 압축 파일에 포함하지 않습니다.
 
-공개 링크는 `/r/{slug}` 형식을 사용합니다. 공개 문서는 누구나 읽을 수 있고, 게시·업데이트·삭제는 해당 문서를 게시한 사용자 세션만 가능합니다. 현재는 익명 세션을 사용하지만 이후 정식 로그인 계정으로 확장할 수 있습니다.
+공개 링크는 `/resume/{slug}` 형식을 사용합니다. 예전 주소 `/r/{slug}`는 `/resume/{slug}`로 영구 이동(308)됩니다. 공개 문서는 누구나 읽을 수 있고, 게시·업데이트·삭제는 해당 문서를 게시한 사용자 세션만 가능합니다. 현재는 익명 세션을 사용하지만 이후 정식 로그인 계정으로 확장할 수 있습니다.
