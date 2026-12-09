@@ -2795,8 +2795,9 @@ export default function ResumeCanvas({
                                                         )));
                                                     }}
                                                     onTabNext={() => focusSkillEditor(skillEditorId(category.id, "draft"))}
-                                                    onEditEnd={(skill) => {
-                                                        if (!skill.trim()) setActiveSkillDraftCategoryId(null);
+                                                    onEditEnd={() => {
+                                                        // Enter나 바깥 클릭으로 입력을 마치면 다음 빈 칸을 남기지 않는다. 이어서 입력하려면 Tab.
+                                                        setActiveSkillDraftCategoryId(null);
                                                     }}
                                                 />
                                             </span>

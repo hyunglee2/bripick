@@ -81,6 +81,8 @@ export default function InspectorPanel() {
 
     const [newSkillInputs, setNewSkillInputs] = useState<Record<string, string>>({});
     const [expandedSkillCategoryId, setExpandedSkillCategoryId] = useState<string | null>(null);
+    const [draggedSkill, setDraggedSkill] = useState<{ categoryId: string; index: number } | null>(null);
+    const [skillDropIndex, setSkillDropIndex] = useState<number | null>(null);
     const [draggedContactIndex, setDraggedContactIndex] = useState<number | null>(null);
     const [pendingProfilePhoto, setPendingProfilePhoto] = useState<{
         blockId: string;
@@ -574,6 +576,17 @@ export default function InspectorPanel() {
             )));
             setNewSkillInputs((current) => ({ ...current, [categoryId]: "" }));
         }
+    };
+
+    const handleMoveSkill = (categoryId: string, fromIndex: number, toIndex: number) => {
+        if (fromIndex === toIndex) return;
+        updateSkillCategories(skillCategories.map((category) => {
+            if (category.id !== categoryId) return category;
+            const skills = [...category.skills];
+            const [moved] = skills.splice(fromIndex, 1);
+            skills.splice(toIndex, 0, moved);
+            return { ...category, skills };
+        }));
     };
 
     const handleRemoveSkill = (categoryId: string, skillToRemove: string) => {
@@ -1837,8 +1850,35 @@ export default function InspectorPanel() {
                                                     className="mt-1 w-full rounded border border-neutral-700 bg-neutral-950 px-2.5 py-1.5 text-xs text-neutral-200 outline-none focus:border-blue-500"
                                                 />
                                                 <div className="mt-2 flex flex-wrap gap-1.5">
-                                                    {category.skills.map((skill) => (
-                                                        <span key={skill} className="inspector-badge inline-flex items-center gap-1 text-xs">
+                                                    {category.skills.map((skill, skillIndex) => (
+                                                        <span
+                                                            key={skill}
+                                                            draggable
+                                                            title="드래그하여 순서 변경"
+                                                            onDragStart={(event) => {
+                                                                event.dataTransfer.effectAllowed = "move";
+                                                                setDraggedSkill({ categoryId: category.id, index: skillIndex });
+                                                            }}
+                                                            onDragEnd={() => {
+                                                                setDraggedSkill(null);
+                                                                setSkillDropIndex(null);
+                                                            }}
+                                                            onDragOver={(event) => {
+                                                                if (draggedSkill?.categoryId !== category.id) return;
+                                                                event.preventDefault();
+                                                                event.dataTransfer.dropEffect = "move";
+                                                                if (skillDropIndex !== skillIndex) setSkillDropIndex(skillIndex);
+                                                            }}
+                                                            onDrop={(event) => {
+                                                                event.preventDefault();
+                                                                if (draggedSkill?.categoryId === category.id) {
+                                                                    handleMoveSkill(category.id, draggedSkill.index, skillIndex);
+                                                                }
+                                                                setDraggedSkill(null);
+                                                                setSkillDropIndex(null);
+                                                            }}
+                                                            className={`inspector-badge inline-flex cursor-grab items-center gap-1 text-xs active:cursor-grabbing${draggedSkill?.categoryId === category.id && draggedSkill.index === skillIndex ? " opacity-40" : ""}${draggedSkill?.categoryId === category.id && skillDropIndex === skillIndex && draggedSkill.index !== skillIndex ? " ring-1 ring-blue-500" : ""}`}
+                                                        >
                                                             {skill}
                                                             <button
                                                                 type="button"
