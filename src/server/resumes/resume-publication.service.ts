@@ -4,6 +4,7 @@ import { ApiError } from "@/server/http/api-error";
 import { getRequiredUser } from "@/server/auth/auth.service";
 import { createPublicSupabaseClient } from "@/server/supabase/server";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { getPublicResumeTitle } from "@/lib/resumeTitles";
 
 function createSlug() { return Array.from(crypto.getRandomValues(new Uint8Array(9)), (byte) => byte.toString(36).padStart(2, "0")).join(""); }
 function publication(slug: string, publishedAt: string) { return { slug, publishedAt }; }
@@ -23,7 +24,7 @@ export async function createPublication(resume: ResumeDocument) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
         const slug = createSlug(); const publishedAt = new Date().toISOString();
         const document = { ...resume, publication: publication(slug, publishedAt) };
-        const { error } = await supabase.from("published_resumes").insert({ slug, owner_id: user.id, title: resume.versionName || "이력서", document, published_at: publishedAt, updated_at: publishedAt });
+        const { error } = await supabase.from("published_resumes").insert({ slug, owner_id: user.id, title: getPublicResumeTitle(resume), document, published_at: publishedAt, updated_at: publishedAt });
         if (!error) return publication(slug, publishedAt);
         if (error.code !== "23505") throw databaseError(error, "이력서를 게시하지 못했습니다.");
     }
@@ -42,7 +43,7 @@ async function assertOwner(slug: string) {
 export async function updatePublication(slug: string, resume: ResumeDocument) {
     const { supabase, user } = await assertOwner(slug); const publishedAt = new Date().toISOString();
     const document = { ...resume, publication: publication(slug, publishedAt) };
-    const { error } = await supabase.from("published_resumes").update({ title: resume.versionName || "이력서", document, published_at: publishedAt, updated_at: publishedAt }).eq("slug", slug).eq("owner_id", user.id);
+    const { error } = await supabase.from("published_resumes").update({ title: getPublicResumeTitle(resume), document, published_at: publishedAt, updated_at: publishedAt }).eq("slug", slug).eq("owner_id", user.id);
     if (error) throw databaseError(error, "변경사항을 게시하지 못했습니다.");
     return publication(slug, publishedAt);
 }

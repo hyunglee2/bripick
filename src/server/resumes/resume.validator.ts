@@ -11,7 +11,8 @@ export function validateResumePayload(value: unknown): ResumeDocument {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApiError(400, "INVALID_DOCUMENT", "이력서 데이터가 올바르지 않습니다.");
     const resume = value as Partial<ResumeDocument>;
     if (typeof resume.id !== "string" || !resume.id.trim()) throw new ApiError(400, "INVALID_DOCUMENT", "이력서 ID가 필요합니다.");
-    if (typeof resume.versionName !== "string" || resume.versionName.trim().length > 120) throw new ApiError(400, "INVALID_DOCUMENT", "이력서 제목이 올바르지 않습니다.");
+    if (typeof resume.versionName !== "string" || resume.versionName.trim().length > 120) throw new ApiError(400, "INVALID_DOCUMENT", "이력서 관리용 이름이 올바르지 않습니다.");
+    if (resume.publicTitle !== undefined && (typeof resume.publicTitle !== "string" || resume.publicTitle.trim().length > 120)) throw new ApiError(400, "INVALID_DOCUMENT", "공개 이력서 제목이 올바르지 않습니다.");
     if (!resume.globalStyle || typeof resume.globalStyle !== "object" || !Array.isArray(resume.blocks) || resume.blocks.length > 50) throw new ApiError(400, "INVALID_DOCUMENT", "이력서 구조가 올바르지 않습니다.");
     for (const block of resume.blocks) if (!block || typeof block.id !== "string" || typeof block.type !== "string" || typeof block.title !== "string") throw new ApiError(400, "INVALID_DOCUMENT", "올바르지 않은 블록이 포함되어 있습니다.");
     return JSON.parse(encoded) as ResumeDocument;

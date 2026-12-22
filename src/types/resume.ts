@@ -172,7 +172,10 @@ export interface SkillsData {
 
 export interface ResumeDocument {
     id: string;
+    /** 에디터의 이력서 목록에서 구분하기 위한 사용자 메모성 이름 */
     versionName: string;
+    /** 공개 링크 상단과 링크 미리보기에 표시되는 제목 */
+    publicTitle?: string;
     updatedAt: string;
     globalStyle: GlobalStyle;
     blocks: ResumeBlock[];

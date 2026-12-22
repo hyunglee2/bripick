@@ -671,6 +671,9 @@ export default function EditorHeader() {
                             type="text"
                             value={resume.versionName || ""}
                             onChange={(e) => updateVersionName(e.target.value)}
+                            placeholder="관리용 이름"
+                            aria-label="이력서 관리용 이름"
+                            title="내 이력서 목록에서 구분하기 위한 이름입니다. 공개 링크에는 표시되지 않습니다."
                             className="w-36 min-w-0 border-0 bg-transparent px-1 py-1.5 text-sm font-medium text-neutral-200 outline-none placeholder:text-neutral-600 focus:text-white md:w-44"
                         />
                         <button

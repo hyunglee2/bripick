@@ -8,6 +8,7 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export default function PublishResumeButton() {
     const resume = useResumeStore((state) => state.resume);
+    const updatePublicTitle = useResumeStore((state) => state.updatePublicTitle);
     const updatePublication = useResumeStore((state) => state.updatePublication);
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -93,6 +94,20 @@ export default function PublishResumeButton() {
                             링크를 가진 누구나 이 이력서를 읽기 전용으로 볼 수 있습니다.
                         </p>
                     </div>
+                    <label className="mb-3 block">
+                        <span className="mb-1.5 block text-xs font-medium text-neutral-300">공개 이력서 제목</span>
+                        <input
+                            type="text"
+                            value={resume.publicTitle ?? ""}
+                            maxLength={120}
+                            onChange={(event) => updatePublicTitle(event.target.value)}
+                            placeholder="예: 김브릭 프론트엔드 개발자 이력서"
+                            className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-neutral-100 outline-none transition placeholder:text-neutral-600 focus:border-blue-500"
+                        />
+                        <span className="mt-1.5 block text-[10px] leading-relaxed text-neutral-500">
+                            공개 링크 상단과 링크 미리보기에 표시됩니다. 상단의 관리용 이름은 공개되지 않습니다.
+                        </span>
+                    </label>
                     {resume.publication ? (
                         <div className="space-y-2">
                             <div className="truncate rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-[11px] text-neutral-400">

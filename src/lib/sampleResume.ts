@@ -6,6 +6,7 @@ export const createSampleResume = (
 ): ResumeDocument => ({
     id,
     versionName: "샘플 이력서",
+    publicTitle: "김브릭 프론트엔드 개발자 이력서",
     updatedAt,
     globalStyle: {
         fontFamily: "'Pretendard', sans-serif",

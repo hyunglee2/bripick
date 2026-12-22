@@ -12,6 +12,7 @@ import {
 } from "@/types/resume";
 import { createSampleResume } from "@/lib/sampleResume";
 import { formatBlockTitle } from "@/lib/blockTitles";
+import { DEFAULT_PUBLIC_RESUME_TITLE } from "@/lib/resumeTitles";
 
 interface ResumeState {
     resume: ResumeDocument;
@@ -48,6 +49,7 @@ interface ResumeState {
     duplicateResume: (id: string) => void;
     deleteResume: (id: string) => void;
     updateVersionName: (name: string) => void;
+    updatePublicTitle: (title: string) => void;
     updatePublication: (publication?: ResumeDocument["publication"]) => void;
 
     // History Actions
@@ -103,6 +105,7 @@ const applyGlobalStyleChange = (current: GlobalStyle, change: Partial<GlobalStyl
 const defaultResume: ResumeDocument = {
     id: "resume-default",
     versionName: "기본 이력서",
+    publicTitle: DEFAULT_PUBLIC_RESUME_TITLE,
     updatedAt: new Date().toISOString(),
     globalStyle: {
         fontFamily: "'Pretendard', sans-serif",
@@ -248,9 +251,13 @@ const migrateOtherExperience = (document: ResumeDocument): ResumeDocument => ({
     }),
 });
 
-const migrateResumeDocument = (document: ResumeDocument) => (
-    migrateBlockTitleCase(migrateOtherExperience(migrateTypographyDefaults(document)))
-);
+const migrateResumeDocument = (document: ResumeDocument) => {
+    const migrated = migrateBlockTitleCase(migrateOtherExperience(migrateTypographyDefaults(document)));
+    return {
+        ...migrated,
+        publicTitle: migrated.publicTitle?.trim() || migrated.versionName?.trim() || DEFAULT_PUBLIC_RESUME_TITLE,
+    };
+};
 
 export const useResumeStore = create<ResumeState>()(
     persist(
@@ -564,7 +571,16 @@ export const useResumeStore = create<ResumeState>()(
             // --- 버전 관리 액션 ---
             updateVersionName: (name) =>
                 set((state) => {
-                    const newResume = { ...state.resume, versionName: name };
+                    const newResume = { ...state.resume, versionName: name, updatedAt: new Date().toISOString() };
+                    return {
+                        resume: newResume,
+                        resumeList: syncList(state.resumeList, newResume),
+                    };
+                }),
+
+            updatePublicTitle: (publicTitle) =>
+                set((state) => {
+                    const newResume = { ...state.resume, publicTitle, updatedAt: new Date().toISOString() };
                     return {
                         resume: newResume,
                         resumeList: syncList(state.resumeList, newResume),

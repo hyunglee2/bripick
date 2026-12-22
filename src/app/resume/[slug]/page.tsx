@@ -5,6 +5,7 @@ import { OPEN_GRAPH_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { findPublicResume } from "@/server/resumes/resume-publication.service";
 import { PUBLIC_SLUG_PATTERN } from "@/server/resumes/resume.validator";
 import type { ProfileData, ResumeDocument } from "@/types/resume";
+import { getPublicResumeTitle } from "@/lib/resumeTitles";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         return { title: "공개 이력서", robots: NO_INDEX_ROBOTS };
     }
 
-    const title = resume.versionName || "개발자 이력서";
+    const title = getPublicResumeTitle(resume);
     const description = getResumeDescription(resume);
     const url = `/resume/${slug}`;
 
